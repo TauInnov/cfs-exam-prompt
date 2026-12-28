@@ -1,0 +1,762 @@
+% מבחן לדוגמה, מחשבים לפיזיקאים (03211121): the exam, its solutions and the formula sheet, in one file.
+% Compile with XeLaTeX. As it is, the file gives the exam. For the solutions, remove the % from the next line.
+%\def\withsolutions{}
+%
+% One question:  \question{number}{title}{points}{minutes}
+% One item:      \qpart[lines to keep together]{number}{points}{text}   (printed as 1.א, 1.ב, ...)
+% After the item: its code, then the answer space, then \begin{solution}...\end{solution}
+%   answer space: \ansbox{height} text or output, \codebox{height} code, \fixtable / \fixtableone line number and corrected line
+%   listing styles: (default) code, num = numbered lines, frame = lines to complete, out = printed output, sh = terminal
+%   blank environment: shown in the exam only, for the version with the empty lines
+\documentclass[12pt,a4paper]{article}
+\usepackage[a4paper,margin=2cm,top=2.6cm,headheight=15pt]{geometry}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{comment}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{patterns,decorations.pathreplacing,decorations.pathmorphing,arrows.meta,calc}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{figs/}}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+% David CLM and Miriam Mono CLM are the Culmus fonts; FreeSerif and FreeMono are used where they are missing
+\IfFontExistsTF{David CLM}{\setmainfont{David CLM}\newfontfamily\hebrewfont[Script=Hebrew]{David CLM}}
+  {\setmainfont{FreeSerif}\newfontfamily\hebrewfont[Script=Hebrew]{FreeSerif}}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\IfFontExistsTF{Miriam Mono CLM}{\newfontfamily\hebrewfonttt[Script=Hebrew]{Miriam Mono CLM}}{\newfontfamily\hebrewfonttt[Script=Hebrew]{FreeMono}}
+\newfontfamily\symbolfont{DejaVu Sans}
+\renewcommand{\labelitemi}{{\symbolfont\small\char"2022}}
+
+% ---------- version switch ----------
+\newif\ifsolutions
+\solutionsfalse
+\ifdefined\withsolutions \solutionstrue \fi
+
+% ---------- code ----------
+\lstdefinestyle{q}{language=Python,basicstyle=\ttfamily,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,keywordstyle=\bfseries,frame=single,rulecolor=\color{black!45},
+  framesep=6pt,xleftmargin=6pt,xrightmargin=6pt,aboveskip=6pt,belowskip=6pt}
+\lstdefinestyle{num}{style=q,numbers=left,numberstyle=\footnotesize\color{black!60},numbersep=10pt,xleftmargin=26pt}
+\lstdefinestyle{out}{language={},basicstyle=\ttfamily,columns=fullflexible,keepspaces=true,frame=none,
+  xleftmargin=18pt,aboveskip=2pt,belowskip=4pt}
+\lstdefinestyle{sh}{language={},basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,frame=single,
+  rulecolor=\color{black!30},backgroundcolor=\color{black!3},xleftmargin=6pt,aboveskip=4pt,belowskip=4pt}
+\lstdefinestyle{frame}{style=num,showlines=true,lineskip=5pt,rulecolor=\color{black}}   % templates to complete: numbered lines, like an editor
+\lstset{style=q}
+% inline code, left to right inside Hebrew text
+\newcommand{\code}[1]{\mbox{\LR{\textenglish{\texttt{\detokenize{#1}}}}}}
+% short English text inside Hebrew text
+\newcommand{\en}[1]{\mbox{\LR{\textenglish{#1}}}}
+
+% ---------- layout helpers ----------
+% \question{number}{title}{points}{recommended minutes}
+\newcommand{\question}[4]{\newpage\gdef\qnum{#1}\noindent{\Large\bfseries שאלה #1: #2}\hfill{\normalsize(#3 נקודות, \textbf{זמן מומלץ:} #4 דקות)}\par\medskip}
+\newcommand{\qnum}{}
+\newcommand{\hebletter}[1]{\ifcase#1\or א\or ב\or ג\or ד\or ה\or ו\fi}
+\newcommand{\pts}[1]{\unskip\nobreak\hfil\penalty50\hskip2em\hbox{}\nobreak\hfill\mbox{(#1 נק׳)}}
+% \qpart[lines to keep together]{number}{points}{text}
+\newcommand{\qpart}[4][6]{\par\medskip\needspace{\dimexpr #1\baselineskip+4.5cm\relax}\noindent\textbf{\qnum.\hebletter{#2}}\ \ #4\pts{#3}\par}
+\newcommand{\ansbox}[1]{\ifsolutions\else\par\smallskip
+  \pgfmathsetlengthmacro{\ansboxh}{2.4*#1}%
+  \needspace{\dimexpr\ansboxh+1.4\baselineskip\relax}%
+  \pgfmathtruncatemacro{\ansboxn}{(\ansboxh/28.4528)/0.85 - 0.4}%
+  \noindent\begin{english}\begin{tikzpicture}
+    \draw[black!70,line width=0.5pt] (0.25pt,0) rectangle ({\linewidth-0.25pt},-\ansboxh);
+    \foreach \i in {1,...,\ansboxn}{\draw[black!18] (0.25,{-\i*0.85}) -- ({\linewidth-0.25cm},{-\i*0.85});}
+  \end{tikzpicture}\end{english}\par\fi}
+% \codebox{height}: answer space for code, with small line numbers on the left, like an editor
+\newcommand{\codebox}[1]{\ifsolutions\else\par\smallskip
+  \pgfmathsetlengthmacro{\ansboxh}{2.4*#1}%
+  \needspace{\dimexpr\ansboxh+1.4\baselineskip\relax}%
+  \pgfmathtruncatemacro{\ansboxn}{(\ansboxh/28.4528)/0.85 - 0.4}%
+  \noindent\begin{english}\begin{tikzpicture}
+    \draw[black!70,line width=0.5pt] (0.25pt,0) rectangle ({\linewidth-0.25pt},-\ansboxh);
+    \foreach \i in {1,...,\ansboxn}{\draw[black!18] (0.75,{-\i*0.85}) -- ({\linewidth-0.25cm},{-\i*0.85});
+      \node[anchor=base east,font=\ttfamily\scriptsize,text=black!55] at (0.6,{-\i*0.85+0.08}) {\i};}
+  \end{tikzpicture}\end{english}\par\fi}
+\newcommand{\run}[1]{\par\medskip\needspace{8\baselineskip}\noindent\textbf{הרצה #1.}\ }
+% a table for "line number / corrected line": \fixtable has two rows, \fixtableone one row
+\newcommand{\fixhead}{\hline\textbf{מספר השורה} & \textbf{השורה המתוקנת}\\\hline}
+\newcommand{\fixrow}{\rule{0pt}{1.7cm} & \\\hline}
+\newcommand{\fixtable}{\ifsolutions\else\begin{center}\renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{|c|p{12.5cm}|}\fixhead\fixrow\fixrow\end{tabular}\end{center}\fi}
+\newcommand{\fixtableone}{\ifsolutions\else\begin{center}\renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{|c|p{12.5cm}|}\fixhead\fixrow\end{tabular}\end{center}\fi}
+% multiple choice in a table: \msfour{statement}{statement}{statement}{statement}
+% for an item with more than one correct answer
+\newcommand{\msnote}{\textbf{הקיפו את כל התשובות הנכונות.}}
+% a cell for an option that is a line of code: left to right, aligned to the left
+\newcommand{\lcell}[1]{\parbox[t]{13cm}{\setLTR\raggedright #1\strut}}
+\newcommand{\msfour}[4]{\begin{center}\renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{|c|p{13.2cm}|}\hline א & #1\\\hline ב & #2\\\hline ג & #3\\\hline ד & #4\\\hline\end{tabular}\end{center}}
+% four matplotlib graphs saved as PDF in the folder figs, two by two: \graphfour{file א}{file ב}{file ג}{file ד}
+\newcommand{\graphcell}[2]{\begin{tabular}[t]{c}\textbf{#1}\\\IfFileExists{figs/#2.pdf}{\includegraphics[width=7.4cm]{#2}}{\fbox{\parbox[c][4.6cm][c]{7cm}{\centering\code{figs/#2.pdf}}}}\end{tabular}}
+\newcommand{\graphfour}[4]{\begin{center}\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{cc}\graphcell{א}{#1} & \graphcell{ב}{#2}\\[4pt]\graphcell{ג}{#3} & \graphcell{ד}{#4}\end{tabular}\end{center}}
+\newtcolorbox{solbox}{colback=black!4,colframe=black!55,boxrule=0.5pt,arc=1pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,before skip=6pt,after skip=8pt}
+\ifsolutions
+  \specialcomment{solution}{\begin{solbox}\textbf{פתרון:}\ }{\end{solbox}}
+  \excludecomment{blank}
+\else
+  \excludecomment{solution}
+  \includecomment{blank}
+\fi
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small מספר נבחן: \underline{\hspace{3cm}}\quad מספר זהות: \underline{\hspace{3.4cm}}}
+\fancyhead[L]{\footnotesize \examname}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+% ---------- cover page ----------
+\newcommand{\coverpage}{%
+\thispagestyle{empty}
+\begin{center}
+{\LARGE\bfseries \examname\ — סמסטר א׳, תשפ״ז}\par\medskip
+{\Large מחשבים לפיסיקאים (03211121)}\par\smallskip
+{\large פרופ׳ רועי בק}\par\smallskip
+{\large \examdate}\par
+\ifsolutions\bigskip{\Large\bfseries פתרונות}\par\fi
+\end{center}
+\vspace{0.8cm}
+מספר נבחן: \underline{\hspace{5cm}}
+\vspace{0.4cm}
+
+תעודת זהות: \underline{\hspace{5cm}}
+\vspace{0.6cm}
+
+{\large\bfseries הוראות}
+\begin{itemize}[itemsep=5pt]
+\item משך הבחינה שלוש שעות. הבחינה כוללת חמש שאלות, ויש לענות על כולן. סך הכול ניתן לצבור 120 נקודות.
+\item חומר העזר היחיד המותר לשימוש הוא דף הנוסחאות המצורף. אין צורך במחשבון, שכן את כל החישובים ניתן לבצע בראש.
+\item יש לענות על גבי הטופס, במקום המיועד לכך ובכתב יד ברור, ולציין את מספר הנבחן ואת מספר הזהות בראש כל עמוד.
+\item בסעיפים שבהם נדרש לקבוע מה יודפס, יש לכתוב את הפלט בדיוק כפי שיופיע על המסך.
+\item בסעיפים שבהם נדרשת כתיבת קוד, יש לכתוב קוד \en{Python} תקין בהזחות ברורות, ולהשתמש אך ורק בפקודות שנלמדו בקורס.
+\item בשאלות בחירה מרובה יש תשובה נכונה אחת, אלא אם כן כתוב במפורש כי יש להקיף את כל התשובות הנכונות.
+\item ניתן להניח כי הספריות \code{numpy}, \code{pandas} ו-\code{matplotlib.pyplot} יובאו מראש, בשמות \code{np}, \code{pd} ו-\code{plt}.
+\item בסעיפים הנשענים על פונקציה מסעיף קודם, ניתן להניח כי הפונקציה פועלת כנדרש, גם אם הסעיף הקודם לא נפתר.
+\end{itemize}
+\vfill
+\begin{center}{\Large\bfseries בהצלחה!}\end{center}}
+
+\newcommand{\examname}{מבחן לדוגמה}
+\newcommand{\examdate}{לתרגול לקראת הבחינה המסכמת}
+
+\begin{document}
+\coverpage
+
+% ================= question 1 =================
+\question{1}{כלל טיציוס-בודה}{24}{35}
+
+בשנת 1772 פורסם כלל פשוט, החוזה את המרחק הממוצע של כוכבי הלכת מהשמש ביחידות אסטרונומיות (המרחק של כדור הארץ מהשמש הוא 1):
+\[
+a = 0.4 + 0.3 \cdot 2^n,
+\]
+כאשר $n$ הוא מספר שלם: $n = 0$ עבור נוגה, $n = 1$ עבור כדור הארץ, $n = 2$ עבור מאדים ו-$n = 4$ עבור צדק. הערך $n = 3$ מתאים לחגורת האסטרואידים שביניהם, ולא לכוכב לכת. לכלל אין הסבר פיזיקלי, אך הוא התאים לרוב כוכבי הלכת שהיו ידועים אז.
+
+\begin{center}
+\begin{english}
+\begin{tikzpicture}[scale=1]
+  \fill[black!35] (0,0) circle (0.3);
+  \node[font=\small,below] at (0,-0.35) {Sun};
+  \foreach \r/\n/\p in {1.6/Venus/below,2.9/Earth/above,4.3/Mars/below,7.5/Jupiter/above}{
+    \draw[black!45] (0,0) ++(-15:\r) arc[start angle=-15,end angle=15,radius=\r];
+    \fill (0:\r) circle (0.08);
+    \node[font=\small,\p=3pt] at (\r,0) {\n};}
+  \draw[<->,black!60] (0,-1.25) -- node[below,font=\small] {$a$} (2.9,-1.25);
+\end{tikzpicture}
+\end{english}
+\end{center}
+
+\qpart[14]{1}{4}{מה תדפיס הלולאה שבסוף הקוד? כתבו את כל השורות לפי הסדר.}
+\begin{english}
+\begin{lstlisting}
+n_of = {"Venus": 0, "Earth": 1, "Mars": 2}    # n of each planet
+
+def bode(n):                                  # distance (AU)
+    return 0.4 + 0.3 * 2**n
+
+for planet in n_of:
+    a = bode(n_of[planet])
+    print(f"{planet}: {a:.1f} AU")
+\end{lstlisting}
+\end{english}
+
+\ansbox{2.6cm}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}[style=out]
+Venus: 0.7 AU
+Earth: 1.0 AU
+Mars: 1.6 AU
+\end{lstlisting}
+\end{english}
+לולאה על מילון עוברת על המפתחות לפי סדר ההכנסה, ו-\code{.1f} מציג ספרה אחת לאחר הנקודה.
+\end{solution}
+
+\qpart[14]{2}{6}{מה ידפיס הקוד?}
+\begin{english}
+\begin{lstlisting}
+def add_planet(planets):
+    planets.append("Ceres")
+    planets = planets + ["Jupiter"]
+    return planets
+
+planets = ["Venus", "Earth", "Mars"]
+longer = add_planet(planets)
+print(len(planets), len(longer))
+\end{lstlisting}
+\end{english}
+\ansbox{1.2cm}
+\begin{solution}
+\code{4 5}. בתחילת הפונקציה השם \code{planets} מצביע על אותה רשימה כמו בתוכנית, ולכן \code{append} משנה גם את הרשימה של התוכנית. לעומת זאת, הפעולה \code{+} יוצרת רשימה חדשה, והשם \code{planets} שבתוך הפונקציה עובר להצביע עליה. לכן \code{"Jupiter"} נמצא רק ברשימה המוחזרת, \code{longer}.
+\end{solution}
+
+\qpart[14]{3}{8}{כתבו פונקציה בשם \code{distances_up_to}, המקבלת מספר \code{d_max} ומחזירה רשימה של המרחקים לפי הנוסחה, עבור $n = 0, 1, 2, \dots$, כל עוד המרחק אינו גדול מ-\code{d_max}. \textbf{חובה להשתמש בפונקציה \code{bode} מסעיף~א}, ולא לכתוב שוב את הנוסחה.}
+\begin{english}
+\begin{lstlisting}[style=out]
+distances_up_to(3.0)        # returns [0.7, 1.0, 1.6, 2.8]
+\end{lstlisting}
+\end{english}
+\codebox{3.6cm}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}
+def distances_up_to(d_max):
+    distances = []
+    n = 0
+    while bode(n) <= d_max:
+        distances.append(bode(n))
+        n = n + 1
+    return distances
+\end{lstlisting}
+\end{english}
+מספר הסיבובים אינו ידוע מראש, ולכן מתאימה לולאת \code{while}. ללא \code{n = n + 1} הלולאה לא נעצרת. אם \code{n} מקודם לפני \code{append}, הערך הראשון חסר, ובסוף הרשימה מופיע מרחק הגדול מ-\code{d_max}.
+\end{solution}
+
+\par\medskip\needspace{22\baselineskip}\qpart[22]{4}{6}{הקוד הבא תוכנן כך שיחשב את המרחק של כל כוכב לכת לפי הנוסחה, וישווה אותו למרחק שנמדד. עליו להדפיס שני ערכים: המרחק המחושב של צדק, ומספר כוכבי הלכת שההפרש בין המרחק המחושב שלהם למרחק הנמדד הוא 0.1 לכל היותר. הפלט הרצוי הוא \code{5.2 4}, אך בקוד יש שתי שגיאות. לכל שגיאה כתבו את מספר השורה ואת השורה המתוקנת.}
+\begin{english}
+\begin{lstlisting}[style=num]
+n_of = {"Venus": 0, "Earth": 1, "Mars": 2, "Jupiter": 4}
+measured = {"Venus": 0.72, "Earth": 1.0, "Mars": 1.52, "Jupiter": 5.2}
+
+def compare(n_of, measured):
+    computed = {}
+    close = 0
+    for name in n_of:
+        computed[name] = 0.4 + 0.3 * 2 * n_of[name]
+        if abs(computed[name] - measured[name]) <= 0.1:
+            close = close + 1
+        return computed, close
+
+computed, close = compare(n_of, measured)
+print(computed["Jupiter"], close)
+\end{lstlisting}
+\end{english}
+\fixtable
+\begin{solution}
+\begin{english}
+\begin{lstlisting}[style=out]
+line 8:   computed[name] = 0.4 + 0.3 * 2**n_of[name]
+line 11:  return computed, close     (out of the loop: under "for")
+\end{lstlisting}
+\end{english}
+ה-\code{return} בתוך הלולאה מסיים את הפונקציה לאחר כוכב הלכת הראשון, ולכן \code{computed} מכיל רק את נוגה: \code{KeyError: 'Jupiter'}. לאחר תיקון זה מודפס \code{2.8 2}: \code{2 * n} במקום $2^n$ (עבור כדור הארץ ועבור מאדים שני הביטויים נותנים במקרה אותו ערך). בשורה 8 גם \code{computed[name] = bode(n_of[name])} נכון.
+\end{solution}
+
+% ================= question 2 =================
+\question{2}{עדשה דקה}{24}{35}
+
+עדשה מרכזת שמרחק המוקד שלה $f$ יוצרת דמות של עצם. כאשר העצם נמצא במרחק $d_o$ מהעדשה, הדמות נוצרת במרחק
+\[
+d_i = \frac{f \cdot d_o}{d_o - f}.
+\]
+כאשר $d_o > f$ הדמות \textbf{ממשית}, ונוצרת מצידה השני של העדשה. כאשר $d_o < f$ הדמות מדומה, ו-$d_i$ שלילי.
+
+\begin{center}
+\begin{english}
+\begin{tikzpicture}[scale=0.85]
+  \draw[black!50] (-3,0) -- (5.2,0);
+  \draw[<->,thick] (0,-1.9) -- (0,1.3);
+  \foreach \x in {-1.5,1.5}{\fill (\x,0) circle (0.05); \node[below,font=\small] at (\x,0) {$F$};}
+  \draw[-{Latex},very thick] (-2.25,0) -- (-2.25,0.8);
+  \draw[-{Latex},very thick,black!55] (4.5,0) -- (4.5,-1.6);
+  \draw[black!70] (-2.25,0.8) -- (0,0.8) -- (4.5,-1.6);
+  \draw[black!70] (-2.25,0.8) -- (4.5,-1.6);
+  \draw[decorate,decoration={brace,amplitude=4pt}] (-2.25,1.1) -- node[above=4pt] {$d_o$} (0,1.1);
+  \draw[decorate,decoration={brace,amplitude=4pt}] (0,0.3) -- node[above=4pt] {$d_i$} (4.5,0.3);
+  \node[left,font=\small] at (-2.3,0.5) {\texthebrew{עצם}};
+  \node[right,font=\small] at (4.55,-1.2) {\texthebrew{דמות}};
+\end{tikzpicture}
+\end{english}
+\end{center}
+
+\qpart[16]{1}{6}{הפונקציות מקבלות מערך \code{d_o} ומספר \code{f}, כמו בדוגמאות. השלימו את השורה החסרה בכל אחת מהן.}
+\begin{english}
+\begin{lstlisting}[style=out]
+image_distance(np.array([15, 20, 30]), 10)  # returns [30. 20. 15.]
+is_real(np.array([5, 15, 20]), 10)          # returns [False  True  True]
+\end{lstlisting}
+\end{english}
+\begin{blank}
+\begin{english}
+\begin{lstlisting}[style=frame]
+def image_distance(d_o, f):
+    return ______________________      # d_i (cm)
+
+def is_real(d_o, f):
+    return ______________________      # True where the image is real
+\end{lstlisting}
+\end{english}
+\end{blank}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}
+def image_distance(d_o, f):
+    return f * d_o / (d_o - f)
+
+def is_real(d_o, f):
+    return d_o > f
+\end{lstlisting}
+\end{english}
+\end{solution}
+
+\par\medskip\needspace{14\baselineskip}\qpart[12]{2}{5}{מה ידפיסו שורות 3 ו-4?}
+\begin{english}
+\begin{lstlisting}[style=num]
+d_o = np.array([5, 15, 20, 30, 60])      # object distance (cm)
+d_i = image_distance(d_o, 10)            # [-10.  30.  20.  15.  12.]
+print(np.sum(is_real(d_o, 10)))
+print(d_i[is_real(d_o, 10)].min())
+\end{lstlisting}
+\end{english}
+\ansbox{1.8cm}
+\begin{solution}
+\code{4} ו-\code{12.0}. המסכה היא \code{[False  True  True  True  True]}: ארבעה ערכי \code{True}. הדמויות הממשיות הן \code{[30. 20. 15. 12.]}, והקטנה ביותר היא \code{12.0}.
+\end{solution}
+
+\par\medskip\needspace{20\baselineskip}\qpart[18]{3}{8}{המערך \code{real} מציין, עבור כל צירוף של עצם ועדשה, אם הדמות ממשית. נדרש להדפיס, עבור כל עדשה, את מספר העצמים שהדמות שלהם ממשית. אילו מהשורות שבטבלה מדפיסות תוצאה זו? \msnote}
+\begin{english}
+\begin{lstlisting}
+f = np.array([10, 20])            # focal length of each lens (cm)
+d = np.array([15, 30, 60])        # distance of each object (cm)
+real = d[:, None] > f[None, :]
+\end{lstlisting}
+\end{english}
+\msfour{\lcell{\code{print(real.sum(axis=1))}}}{\lcell{\code{print(real.sum(axis=0))}}}{\lcell{\code{print((f[:, None] < d[None, :]).sum(axis=1))}}}{\lcell{\code{print(real[:, 0].sum())}}}
+\begin{solution}
+\textbf{ב ו-ג}. \code{d[:, None]} הוא עמודה ו-\code{f[None, :]} שורה, ולכן ב-\code{real} יש שורה לכל עצם ועמודה לכל עדשה. כדי לספור לכל עדשה מסכמים לאורך העמודות, \code{axis=0}, ומודפס \code{[3 2]} (ב׳). ב-ג׳ אותו תנאי נכתב כאשר העדשות הן השורות והעצמים הם העמודות, ולכן הסכום המתאים הוא \code{axis=1}, ומודפס גם כאן \code{[3 2]}. א׳ סופרת לכל \textbf{עצם}, ומדפיסה \code{[1 2 2]}. ד׳ סופרת רק את העמודה של העדשה הראשונה, ומדפיסה \code{3}.
+\end{solution}
+
+\newpage\qpart[34]{4}{5}{איזה מהגרפים יצייר הקוד? הקיפו את התשובה הנכונה.}
+\begin{english}
+\begin{lstlisting}
+d_plot = np.array([15, 20, 30, 60])       # object distance (cm)
+d_image = image_distance(d_plot, 10)
+fig, ax = plt.subplots()
+ax.plot(d_plot[1:], np.diff(d_image), "o")
+ax.axhline(0)
+ax.set_xlim(0, 70)
+ax.set_ylim(-15, 30)
+ax.set_xlabel("d_o (cm)")
+\end{lstlisting}
+\end{english}
+\graphfour{s24_first}{s24_correct}{s24_values}{s24_sign}
+\begin{solution}
+\textbf{ב}. \code{d_image} הוא \code{[30. 20. 15. 12.]}. \code{np.diff} מחסירה מכל ערך את הערך שלפניו, ולכן מתקבלים שלושה ערכים שליליים, \code{[-10.  -5.  -3.]}. \code{d_plot[1:]} הוא \code{[20 30 60]}, ולכן הנקודה הראשונה נמצאת ב-20. א׳ מתקבל עם \code{d_plot[:-1]}, ג׳ עם \code{d_image[1:]} במקום \code{np.diff}, וד׳ כשמחסירים בסדר ההפוך.
+\end{solution}
+
+% ================= question 3 =================
+\question{3}{שני גופים מחליפים חום}{28}{45}
+
+שני גופים זהים נמצאים במגע: גוף חם (\LR{80\,$^\circ$C}) וגוף קר (\LR{20\,$^\circ$C}). חום עובר מהגוף החם לגוף הקר, עד שהטמפרטורות שלהם משתוות. בכל צעד זמן $dt$ עוברת כמות חום $\Delta Q$, הפרופורציונית להפרש הטמפרטורות. מכיוון שהגופים זהים, הגוף החם מתקרר והגוף הקר מתחמם באותו מספר מעלות:
+\[
+\Delta T = k\,(T_{hot} - T_{cold})\,dt.
+\]
+הקבוע $k$ (ביחידות של 1/דקה) תלוי בשטח המגע ובחומרים: ככל שהוא גדול יותר, החום עובר מהר יותר. הקוד מחשב יחד, באותם מערכים, שני זוגות של גופים עם ערכים שונים של $k$.
+
+\begin{center}
+\begin{english}
+\begin{tikzpicture}[scale=0.9]
+  \draw[fill=black!25] (0,0) rectangle (1.6,1.2); \node at (0.8,0.6) {$T_{hot}$};
+  \draw[fill=black!4] (1.6,0) rectangle (3.2,1.2); \node at (2.4,0.6) {$T_{cold}$};
+  \draw[-{Latex},thick] (0.9,1.45) -- node[above,font=\small] {$\Delta Q$} (2.3,1.45);
+\end{tikzpicture}
+\end{english}
+\end{center}
+
+\begin{english}
+\begin{lstlisting}[style=num]
+k = np.array([0.1, 0.2])        # exchange constant, each pair (1/min)
+dt = 0.5                        # time step (min)
+n_steps = 10 / dt + 1           # 0, 0.5, ..., 10 min
+
+T_hot = np.zeros((2, n_steps))      # temperature (C), (pair, step)
+T_cold = np.zeros((2, n_steps))
+T_hot[:, 0] = 80.0
+T_cold[:, 0] = 20.0
+for n in range(n_steps - 1):
+    diff = T_hot[:, n] - T_cold[:, n]
+    T_hot[:, n + 1] = T_hot[:, n] - k * diff * dt
+    T_cold[:, n + 1] = T_hot[:, n] + k * diff * dt
+
+print(T_hot[:, 1])
+print(T_cold[:, 1])
+\end{lstlisting}
+\end{english}
+הקוד תוכנן כך שידפיס \code{[77. 74.]} ואחריו \code{[23. 26.]}, אך יש בו שתי שגיאות.
+
+\run{1}הקוד נעצר בשורה 5:
+\begin{english}
+\begin{lstlisting}[style=out]
+TypeError: 'float' object cannot be interpreted as an integer
+\end{lstlisting}
+\end{english}
+
+\qpart[2]{1}{3}{מה היה הערך של \code{n_steps} בהרצה זו? הקיפו את התשובה הנכונה: \quad \code{20} \quad \code{20.0} \quad \code{21} \quad \code{21.0}}
+\begin{solution}
+\code{21.0}: חילוק ב-\code{/} נותן תמיד \code{float}, וגודל של מערך חייב להיות מספר שלם.
+\end{solution}
+
+\qpart[4]{2}{4}{כתבו את מספר השורה שגרמה לשגיאה ואת השורה המתוקנת.}
+\fixtableone
+\begin{solution}
+שורה 3: \code{n_steps = int(10 / dt) + 1}. גם \code{int(10 / dt + 1)} נכון. השגיאה מתגלה רק בשורה 5, שבה \code{np.zeros} מקבלת את הערך.
+\end{solution}
+
+\run{2}לאחר התיקון הודפס \code{[77. 74.]} ואחריו \code{[83. 86.]}.
+
+\qpart[8]{3}{7}{כתבו את מספר השורה שבה נמצאת השגיאה השנייה ואת השורה המתוקנת.}
+\fixtableone
+\begin{solution}
+שורה 12: \code{T_cold[:, n + 1] = T_cold[:, n] + k * diff * dt}. השורה הועתקה מהשורה של הגוף החם, ונשאר בה \code{T_hot[:, n]} במקום \code{T_cold[:, n]}: הגוף הקר מתחיל את הצעד מהטמפרטורה של החם, ולכן מודפס $80 + 3 = 83$ ו-$80 + 6 = 86$.
+\end{solution}
+
+\par\medskip\needspace{28\baselineskip}\qpart[26]{4}{8}{הקוד שמור בקובץ \code{exchange.py}, במאגר \en{Git}. לאחר תיקון שתי השגיאות בקובץ הורצו שתי הפקודות שבמסגרת. אילו מהטענות נכונות? \msnote}
+\begin{english}
+\begin{lstlisting}[style=sh]
+$ git log --oneline
+06165e4 steps from dt, print the first step
+5e4b505 one diff for both bodies
+66fde5d two pairs of bodies
+$ git status --short
+ M exchange.py
+?? exchange.png
+\end{lstlisting}
+\end{english}
+\msfour{הקומיט החדש ביותר הוא \code{66fde5d}}{הקובץ \code{exchange.png} אינו שמור בקומיט האחרון}{התיקונים בקובץ \code{exchange.py} עדיין אינם שמורים באף קומיט}{אם תורץ כעת הפקודה \code{git push}, התיקונים יגיעו ל-\en{GitHub}}
+\begin{solution}
+\textbf{ב ו-ג}. רווח ואחריו \code{M} פירושו שהקובץ שונה מאז הקומיט האחרון, והשינוי טרם עבר \code{add}. \code{??} פירושו ש-\en{Git} אינו עוקב אחרי הקובץ, ולכן הוא אינו שמור בקומיט האחרון. א׳: \code{git log} מציג את החדש ביותר למעלה, כלומר \code{06165e4}. ד׳: \code{push} שולח רק קומיטים, והתיקונים עוד לא בקומיט.
+\end{solution}
+
+\qpart[8]{5}{6}{בסיום העבודה צריך להופיע ב-\en{GitHub} קומיט חדש, ובו הקובץ המתוקן \code{exchange.py} בלבד, ללא \code{exchange.png}. כתבו את הפקודות שיש להריץ, לפי הסדר.}
+\codebox{2.4cm}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}[style=out]
+git add exchange.py
+git commit -m "fix n_steps and T_cold"
+git push
+\end{lstlisting}
+\end{english}
+כל הודעה נכונה. \code{git add .} שגוי: הפקודה מוסיפה גם את \code{exchange.png}.
+\end{solution}
+
+% ================= question 4 =================
+\question{4}{האפונים של מנדל}{15}{25}
+
+בשנים 1856–1863 הכליא גרגור מנדל (\en{Gregor Mendel}) אלפי צמחי אפונה, ופרסם את התוצאות בשנת 1866. לכל תכונה יש שתי צורות: למשל, זרע עגול או זרע מקומט. כאשר מכליאים צמח בעל זרעים עגולים עם צמח בעל זרעים מקומטים, לכל הצאצאים זרעים עגולים: זו הצורה ה\textbf{דומיננטית} (\en{dominant}). הצורה האחרת, ה\textbf{רצסיבית} (\en{recessive}), נעלמת בדור הראשון, וחוזרת בדור השני בכרבע מהצמחים. לכן בדור השני הצורה הדומיננטית שכיחה בערך פי 3 מהצורה הרצסיבית.
+
+כל שורה בטבלה מתארת ניסוי אחד: התכונה שנבדקה (צורת הזרע \code{seed}, צבע הזרע \code{color} או צורת התרמיל \code{pod}), ומספר הצמחים בדור השני בכל אחת מהצורות.
+
+\begin{english}
+\begin{lstlisting}
+peas = pd.DataFrame({
+    "trait": ["seed", "seed", "color", "color", "pod", "pod"],
+    "dominant": [300, 320, 240, 340, 90, 210],  # dominant form
+    "recessive": [100, 100, 80, 120, 30, 70],   # recessive form
+})
+\end{lstlisting}
+\end{english}
+
+\qpart[12]{1}{9}{כתבו קוד, \textbf{ללא לולאה}, המדפיס עבור כל תכונה את היחס בין סך הצמחים בצורה הדומיננטית לסך הצמחים בצורה הרצסיבית. הפלט הרצוי מופיע למטה. ניתן לכתוב את הקוד בשלוש שורות.}
+\begin{english}
+\begin{lstlisting}[style=out]
+trait
+color    2.9
+pod      3.0
+seed     3.1
+dtype: float64
+\end{lstlisting}
+\end{english}
+\codebox{2.4cm}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}
+dominant = peas.groupby("trait")["dominant"].sum()
+recessive = peas.groupby("trait")["recessive"].sum()
+print(dominant / recessive)
+\end{lstlisting}
+\end{english}
+כל אחד משני הסכומים מכיל ערך אחד לכל תכונה, והחלוקה מתבצעת תכונה מול תכונה. לדוגמה, עבור \code{color}: $580 / 200 = 2.9$. חישוב היחס בכל ניסוי, ולאחריו ממוצע של היחסים, נותן עבור \code{color} ערך אחר, \code{2.917}, כי בניסויים השונים מספר שונה של צמחים.
+\end{solution}
+
+\qpart[4]{2}{6}{השלימו את שלוש השורות, לפי ההערות שמעליהן.}
+\begin{blank}
+\begin{english}
+\begin{lstlisting}[style=frame]
+# (A) a new column: the number of plants in each experiment
+peas["total"] = _____________________________
+# (B) a new column: the dominant plants as a fraction of the total
+peas["share"] = _____________________________
+# (C) only the experiments with more than 300 plants
+large = _____________________________________
+\end{lstlisting}
+\end{english}
+\end{blank}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}
+peas["total"] = peas["dominant"] + peas["recessive"]     # (A)
+peas["share"] = peas["dominant"] / peas["total"]         # (B)
+large = peas[peas["total"] > 300]                        # (C)
+\end{lstlisting}
+\end{english}
+ב-(A) וב-(B) הפעולה היא בין שתי עמודות, שורה מול שורה, ולכן אין בהן \code{sum}. ב-(C) המסכה בוחרת שורות שלמות: ארבעה ניסויים מתוך שישה.
+\end{solution}
+
+% ================= question 5 =================
+\question{5}{חוק הוק}{29}{40}
+
+קפיץ תלוי מהתקרה, ועליו תולים משקולות. המשקל $F$ של המשקולות מותח את הקפיץ, ונמדד האורך $L$ שלו. לפי חוק הוק, האורך תלוי באופן ליניארי בכוח:
+\[
+L = a_0 + a_1 F,
+\]
+כאשר $a_0$ הוא האורך הרפוי של הקפיץ, ו-$a_1 = 1/k$ הוא ההופכי של קבוע הקפיץ $k$. החוק תקף רק בתחום האלסטי של הקפיץ, כלומר כל עוד הכוח אינו גדול מדי.
+
+האורך נמדד עם שש משקולות שונות. \textbf{הקו מותאם רק לארבע המדידות הראשונות}, ושתי המדידות האחרונות נשמרות לבדיקה של התחזית. המדד לטיב ההתאמה הוא
+\[
+\chi^2 = \sum_i \left(\frac{L_i - L^{fit}_i}{\Delta L_i}\right)^2,
+\]
+כלומר סכום הריבועים של השארים, כאשר כל אחד מהם מחולק בשגיאת המדידה שלו.
+
+\begin{center}
+\begin{english}
+\begin{tikzpicture}[scale=0.8]
+  \fill[pattern=north east lines] (-1,0) rectangle (1,0.2); \draw[thick] (-1,0) -- (1,0);
+  \draw[decorate,decoration={coil,aspect=0.4,segment length=4pt,amplitude=5pt}] (0,0) -- (0,-1.8);
+  \draw[fill=black!15] (-0.45,-1.8) rectangle (0.45,-2.5);
+  \draw[-{Latex},thick] (0,-2.5) -- node[right] {$F$} (0,-3.3);
+  \draw[dashed,black!50] (0.6,-1.8) -- (1.3,-1.8);
+  \draw[<->] (1.2,0) -- node[right] {$L$} (1.2,-1.8);
+\end{tikzpicture}
+\end{english}
+\end{center}
+
+\begin{english}
+\begin{lstlisting}
+F = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])        # weight (N)
+L = np.array([12.5, 13.5, 15.5, 18.5, 22.0, 26.0])  # length (cm)
+dL = np.array([0.5, 0.5, 0.5, 0.5, 0.5, 0.5])       # error of L (cm)
+\end{lstlisting}
+\end{english}
+הפונקציה \code{linear_fit(x, y)} מהקורס (ראו בדף הנוסחאות) מחזירה את \code{a0} ואת \code{a1} של הקו הישר המתאים ביותר למדידות \code{y} כפונקציה של \code{x}.
+
+\qpart[12]{1}{6}{הקו צריך להיות מותאם לארבע המדידות הראשונות בלבד. אילו מהשורות שבטבלה מחשבות את \code{a0} ואת \code{a1} של הקו הזה? \msnote}
+\msfour{\lcell{\code{a0, a1 = linear_fit(F[:4], L[:4])}}}{\lcell{\code{a0, a1 = linear_fit(F, L)[:4]}}}{\lcell{\code{a0, a1 = linear_fit(F[F <= 4], L[F <= 4])}}}{\lcell{\code{a0, a1 = linear_fit(F[:-2], L[:-2])}}}
+\begin{solution}
+\textbf{א, ג ו-ד}. בשלושתן הבחירה מופעלת על \textbf{שני} המערכים: \code{[:-2]} הוא כל האיברים מלבד שני האחרונים, ו-\code{F <= 4} היא מסכה שבוחרת את המדידות שבהן הכוח הוא 4 ניוטון לכל היותר. מתקבל \code{a0 = 10.0} ו-\code{a1 = 2.0}: האורך הרפוי הוא 10 ס״מ, ו-$k = 1/a_1 = 0.5$ ניוטון לס״מ. ב׳ רצה ללא שגיאה, אך ההתאמה נעשית על כל שש המדידות, והפרוסה \code{[:4]} מופעלת על שני הערכים שהפונקציה מחזירה: מתקבל \code{a0} של 8.4 ו-\code{a1} של כ-2.74.
+\end{solution}
+
+\par\medskip\needspace{16\baselineskip}\qpart[14]{2}{7}{הקוד צריך להדפיס את $\chi^2$ המצומצם של ההתאמה, המחושב על ארבע המדידות שבהתאמה בלבד. הערך הנכון הוא \code{2.0}, אך הקוד מדפיס \code{42.0}. כתבו את מספר השורה השגויה ואת השורה המתוקנת.}
+\begin{english}
+\begin{lstlisting}[style=num]
+def chi2(y, y_fit, dy):
+    return np.sum(((y - y_fit) / dy)**2)
+
+L_fit = a0 + a1 * F                    # a0 = 10.0, a1 = 2.0
+chi2_fit = chi2(L, L_fit, dL)
+print(chi2_fit / (len(F[:4]) - 2))
+\end{lstlisting}
+\end{english}
+\fixtableone
+\begin{solution}
+שורה 5: \code{chi2_fit = chi2(L[:4], L_fit[:4], dL[:4])}. גם \code{[:-2]} נכון. הקו \code{L_fit} מחושב בכל שש המדידות, ולכן $\chi^2$ כלל גם את שתי מדידות הבדיקה: $(1 + 1 + 1 + 1 + 16 + 64) / 2 = 42$. לאחר התיקון מתקבל $4 / 2 = 2$. שורה 6 נכונה: ארבע מדידות ושני פרמטרים, ולכן 2 דרגות חופש.
+\end{solution}
+
+\par\medskip\needspace{12\baselineskip}\qpart[10]{3}{6}{בהמשך לקוד של סעיף ב, הקוד הבא בודק את התחזית של הקו בשתי המדידות שלא שימשו להתאמה. מה ידפיסו שורות 2 ו-3?}
+\begin{english}
+\begin{lstlisting}[style=num]
+pulls = (L - L_fit) / dL
+print(L_fit[4:])
+print(pulls[4:])
+\end{lstlisting}
+\end{english}
+\ansbox{1.2cm}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}[style=out]
+[20. 22.]
+[4. 8.]
+\end{lstlisting}
+\end{english}
+הקו מחושב בכל שש המדידות, ולכן \code{L_fit[4:]} הוא התחזית לשתי המשקולות הכבדות: $10 + 2 \cdot 5 = 20$ ו-$10 + 2 \cdot 6 = 22$. \code{pulls} הם השארים ביחידות של שגיאת המדידה: $(22 - 20) / 0.5 = 4$ ו-$(26 - 22) / 0.5 = 8$. בארבע המדידות שבהתאמה השארים הם שגיאה אחת לכל היותר, ובשתי המדידות הכבדות הקפיץ ארוך מהתחזית בהרבה: הוא יצא מהתחום האלסטי, והקו אינו חוזה את אורכו.
+\end{solution}
+
+\par\medskip\needspace{24\baselineskip}\qpart[18]{4}{10}{משתמשים בקפיץ כמשקל: תולים עליו גוף שמשקלו אינו ידוע, ומודדים את אורך הקפיץ, $L_x$. כתבו פונקציה בשם \code{weigh}, המקבלת את \code{L_x} ואת המערכים \code{F} ו-\code{L}. הפונקציה:\begin{itemize}[itemsep=2pt,topsep=4pt,partopsep=0pt]\item מתאימה קו ישר לארבע המדידות הראשונות;\item מחזירה את המשקל של הגוף לפי הקו;\item מחזירה \code{-1} במקום המשקל אם המשקל גדול מהכוח הגדול ביותר שבהתאמה, כי אז החישוב הוא אקסטרפולציה מחוץ לתחום ההתאמה.\end{itemize}}
+\begin{english}
+\begin{lstlisting}
+print(weigh(17.0, F, L))     # 3.5
+print(weigh(30.0, F, L))     # -1
+\end{lstlisting}
+\end{english}
+\codebox{3.2cm}
+\begin{solution}
+\begin{english}
+\begin{lstlisting}
+def weigh(L_x, F, L):
+    a0, a1 = linear_fit(F[:4], L[:4])
+    W = (L_x - a0) / a1
+    if W > F[:4].max():
+        return -1
+    return W
+\end{lstlisting}
+\end{english}
+הקו הוא $L = a_0 + a_1 F$, ולכן המשקל הוא $(L_x - a_0) / a_1$. עבור 17 ס״מ מתקבל $(17 - 10) / 2 = 3.5$ ניוטון. עבור 30 ס״מ מתקבל 10 ניוטון, הרבה מעבר ל-4 ניוטון, הכוח הגדול ביותר בהתאמה. בסעיף ג ראינו שכבר ב-5 וב-6 ניוטון הקו אינו חוזה את אורך הקפיץ, ולכן חישוב כזה אינו אמין. ההתאמה נעשית על \textbf{שני} המערכים, כמו בסעיף א. גם \code{F[3]} במקום \code{F[:4].max()} נכון.
+\end{solution}
+
+
+% ================= formula sheet =================
+\newpage
+\begin{center}
+{\Large\bfseries דף נוסחאות (1/2)}\par\smallskip
+\begin{english}{\large Formula Sheet — Computers for Physics - 03211121}\\[2pt]{\large Weeks 2-6: Python; week 13: Git}\end{english}
+\end{center}
+\begin{english}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,columns=fixed,keywordstyle={},commentstyle=\itshape,rulecolor=\color{black}]
+# ============= Lists, loops and functions (weeks 2-5) ===============
+values = [2, 4, 6, 8]           # list: ordered and mutable (can be changed in place)
+first = values[0]               # 2 - indexing starts at 0
+last = values[-1]               # 8 - negative index counts from the end
+middle = values[1:3]            # [4, 6] - slice [start:stop]; stop index excluded
+backward = values[::-1]         # [8, 6, 4, 2] - step -1 gives a reversed copy
+length = len(values)            # 4 - number of elements
+total = sum(values)             # 20 - sum of the elements
+largest = max(values)           # 8 - largest element (min() gives the smallest)
+values.append(10)               # adds 10 at the end IN PLACE; returns None, so never
+                                #   write values = values.append(10)
+removed = values.pop()          # removes the last element (10) and returns it
+copy_values = values.copy()     # independent copy; copy_values = values would only
+                                #   give a second name for the SAME list
+ordered = sorted(values)        # returns a NEW sorted list; values.sort() sorts
+                                #   in place and returns None
+for i in range(1, 6, 2):        # range(start, stop, step): i = 1, 3, 5; stop excluded
+    print(i)
+for i, v in enumerate(values):  # i = index, v = value: (0, 2), (1, 4), ...
+    print(i, v)
+n = 1
+while n < 100:                  # repeats as long as the condition is True
+    n = 2 * n                   # after the loop: n = 128
+def mean_and_max(v):            # a function: a name, parameters, and return
+    return sum(v) / len(v), max(v)    # two values, with a comma between them
+average, top = mean_and_max(values)   # average = 5.0, top = 8
+squares = [v**2 for v in values]  # comprehension: [4, 16, 36, 64]
+
+# ============== Tuples, dictionaries, files (week 6) ================
+pair = (3, 4)                   # tuple: ordered but immutable (pair[0] = 5 -> error)
+p, q = pair                     # unpacking: p = 3, q = 4
+record = {"time": 2.0, "x": 5.0}  # dictionary: maps keys -> values
+position = record["x"]          # 5.0 - look up a value by its key
+record["x"] = 6.0               # change the value of an existing key (new key -> added)
+for key in record:              # loops over the keys, in insertion order: "time", "x"
+    print(key, record[key])
+for key, val in record.items(): # loop over (key, value) pairs
+    print(key, val)
+all_values = record.values()    # the values only: sum(record.values()) = 8.0
+print(f"x = {position:.2f} m")  # f-string: x = 5.00 m (.0f: no digits after the point)
+with open("data.txt", "r") as f:    # "r" = read; file is closed automatically at the end
+    lines = f.readlines()           # list of strings, one per line, each ending in "\n"
+
+# ========================== Git (week 13) ===========================
+# git init / git clone URL         start a new repository / copy a repository from GitHub
+# git status --short               "??" untracked;  " M" changed, not added;  "M " added
+# git add FILE / git commit -m "message"   save a snapshot (locally)
+# git log --oneline                one line per commit, the newest on top
+# git diff H1 H2 -- FILE           lines removed (-) and added (+) from H1 to H2
+# git show H:FILE                  the file as it was in commit H
+# git push / git pull              send commits to / get commits from GitHub
+# git branch NAME / git checkout NAME / git merge NAME
+# conflict: <<<<<<< HEAD, ======= and >>>>>>> NAME mark the two versions inside the file
+\end{lstlisting}
+\end{english}
+
+\newpage
+\begin{center}
+{\Large\bfseries דף נוסחאות (2/2)}\par\smallskip
+\begin{english}{\large Weeks 7-12: NumPy, Matplotlib, pandas, fitting}\end{english}
+\end{center}
+\begin{english}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,columns=fixed,keywordstyle={},commentstyle=\itshape,rulecolor=\color{black}]
+# ======================== NumPy (weeks 7, 9) ========================
+a = np.array([1.0, 2.0, 3.0])   # print(a) -> [1. 2. 3.]   (no commas; ints: [1 2 3])
+z = np.zeros((2, 3))            # 2 rows, 3 columns of 0.0;  z.shape -> (2, 3)
+t = np.arange(0, 1, 0.25)       # [0.   0.25 0.5  0.75] - stop excluded
+x = np.linspace(0, 1, 5)        # [0.   0.25 0.5  0.75 1.  ] - 5 points, stop included
+a * 2, a + a, a**2, np.sqrt(a)  # element by element, no loop
+mask = a > 1.5                  # [False  True  True] - a boolean array
+a[mask]                         # [2. 3.] - only where mask is True
+a[(a > 1) & (a < 3)]            # [2.] - two conditions: & is "and", | is "or"
+np.round(a / 3, 2)              # [0.33 0.67 1.  ] - rounded to 2 digits
+np.sum(mask)                    # 2 - number of True values
+a.sum(), a.mean(), a.max(), a.min(), a.argmin()   # also np.sum(a), np.mean(a), ...
+m = np.array([[1, 2, 3],
+              [4, 5, 6]])       # m.shape -> (2, 3): axis 0 = rows, axis 1 = columns
+m[1, 2], m[:, 0], m[1]          # 6;  [1 4] (column 0);  [4 5 6] (row 1)
+m.sum(axis=0)                   # [5 7 9] - sums down the rows: axis 0 disappears
+m.sum(axis=1)                   # [ 6 15] - sums along each row: axis 1 disappears
+col = np.array([10, 20])[:, None]   # shape (2, 1): a column
+col + np.array([1, 2, 3])           # shape (2, 3): [[11 12 13] [21 22 23]] (broadcasting)
+b = a.copy()                    # an independent copy; b = a[:] or b = a is the SAME data
+
+# ================ Matplotlib (week 8) and series (week 10) ===============
+fig, ax = plt.subplots()            # at the end: plt.show()
+ax.plot(x, y, "o", label="data")    # "o": points only; default: a line
+ax.axhline(7)                       # a horizontal line at y = 7
+ax.hist(data, bins=[0, 1, 2])       # histogram: bars over [0, 1) and [1, 2]
+ax.errorbar(x, y, yerr=dy, fmt="o") # points with error bars
+ax.set_xlabel("v (m/s)"); ax.set_ylabel("a"); ax.set_xlim(0, 30); ax.legend()
+np.diff(np.array([1, 4, 9]))        # [3 5] - differences of neighbours (one shorter)
+np.cumsum(np.array([1, 4, 9]))      # [ 1  5 14] - running sum
+# update loop: y[n + 1] from y[n], for n in range(n_steps - 1)
+
+# ======================== pandas (week 11) =========================
+df = pd.DataFrame({"angle": [30, 30, 45], "R": [35.0, 36.0, 41.0]})
+df[df["angle"] == 30]           # only the rows where the condition is True
+len(df)                         # 3 - number of rows
+df["R"], df["R"].max()          # one column; 41.0 (also .sum(), .mean(), .min())
+df["R2"] = 2 * df["R"]          # a new column
+df.dropna(), df["R"].to_numpy() # without rows with a missing value; as a NumPy array
+df.groupby("angle")["R"].mean() # one row per group: angle 30 -> 35.5, 45 -> 41.0
+                                #   (also .sum(), .max(), .count(), .agg(["mean", "std"]))
+
+# ======================== Fitting (week 12) ========================
+# residual = y - model;  chi2: the residuals in units of the errors, squared, then summed
+# chi2_red = chi2 / (n - p): n points, p fitted parameters
+#   chi2_red close to 1: residuals about the size of the errors;  >> 1: much larger
+# least squares, y = a0 + a1*x:  a1 = sum((x-xm)*(y-ym)) / sum((x-xm)**2),  a0 = ym - a1*xm
+a0, a1 = linear_fit(x, y)       # the best line y = a0 + a1*x (from the course)
+\end{lstlisting}
+\end{english}
+\end{document}
